@@ -1,0 +1,88 @@
+@if(error){<button class="error" (click)="error=''">{{error}} ×</button>}
+@if(d){
+@if(menu){<div class="shade" (click)="menu=false"></div>}
+<aside [class.show]="menu">
+<div class="logo"><ico name="Layers"/>Service Desk</div>
+<small>İŞ SAHƏSİ</small>
+@for(n of ['queue','own','report','alerts','admin','audit'];track n;let i=$index){
+@if((n!='own'||staff||me.role=='branch')&&(n!='admin'||admin)&&(n!='audit'||me.role=='audit')){
+<button [class.active]="view==n" (click)="go(n)"><ico [name]="['Inbox','UserRound','ChartNoAxesCombined','Bell','Settings','History'][i]"/>{{sections[n]}}@if(n=='alerts'&&unread){<b class="count">{{unread}}</b>}</button>}}
+<div class="mt-auto"><small>DEMO PROFİLİ</small>
+<label class="profile"><span class="avatar">{{initials(user)}}</span><div><b>{{me.name}}</b><p>{{roles[me.role]}}</p></div><ico name="ChevronRight"/>
+<select aria-label="Demo profili" [ngModel]="user" [disabled]="busy" (ngModelChange)="switch($event)">@for(p of people;track p.id){@if(p.active){<option [ngValue]="p.id">{{p.name}} · {{roles[p.role]}} · {{p.team}}</option>}}</select></label></div>
+</aside>
+<main>
+<header><button class="mobile" (click)="menu=true"><ico name="Menu"/></button><span class="desktop">İş sahəsi</span><ico class="desktop" name="ChevronRight"/><strong>{{sections[view]}}</strong>
+<span class="ml-auto demo">Demo</span><button title="Yenilə" (click)="t?open(t.id):run(refresh.bind(this))"><ico name="RefreshCw"/></button><button class="relative" title="Bildirişlər" (click)="go('alerts')"><ico name="Bell"/>@if(unread){<i></i>}</button><button class="avatar" (click)="menu=true">{{initials(user)}}</button></header>
+<article>
+@if(view=='queue'||view=='own'){
+<div class="row mb-6"><div><h1>{{sections[view]}}</h1><p>{{me.team}} · {{me.branch}} &nbsp; / &nbsp; {{roles[me.role]}}</p></div><button class="primary ml-auto" (click)="go('new')"><ico name="Plus"/>Yeni müraciət</button></div>
+<div class="cards">
+@for(c of ['Bütün müraciətlər','Açıq','Təyin edilməyib','Gecikmiş'];track c;let i=$index){
+<button class="panel" [class.selected]="tab==i" (click)="tab=i;page=0"><div><p>{{c}}</p><strong>{{groups[i].length}}</strong></div><ico [name]="['Layers','ListTodo','UserRound','Clock3'][i]"/></button>}
+</div>
+<section class="panel">
+<div class="tabs flex gap-5 px-5">@for(c of ['Hamısı','Açıq','Təyin edilməyib','Gecikmiş','Mənə təyin edilən'];track c;let i=$index){@if(i!=4||staff){<button [class.on]="tab==i" (click)="tab=i;page=0">{{c}}</button>}}</div>
+<div class="row p-4"><label class="search"><ico name="Search"/><input placeholder="Nömrə və ya mövzu axtar" [(ngModel)]="filter.q" (ngModelChange)="page=0"></label>
+<select class="desktop" [(ngModel)]="filter.state" (ngModelChange)="page=0"><option [ngValue]="undefined">Bütün statuslar</option>@for(s of states;track s;let i=$index){<option [ngValue]="i">{{s}}</option>}</select>
+<button class="outline" (click)="filters=!filters"><ico name="SlidersHorizontal"/>Filtrlər</button></div>
+@if(filters){<div class="row wrap px-4 pb-4" (change)="page=0">
+<select [(ngModel)]="filter.state"><option [ngValue]="undefined">Status</option>@for(s of states;track s;let i=$index){<option [ngValue]="i">{{s}}</option>}</select>
+@for(k of ['branch','team','category'];track k){<select [(ngModel)]="filter[k]"><option [ngValue]="undefined">{{kinds[k]}}</option>@for(x of opts(k);track x.id){<option>{{x.name}}</option>}</select>}
+<select [(ngModel)]="filter.priority"><option [ngValue]="undefined">Prioritet</option>@for(i of [1,2,3,4];track i){<option [ngValue]="i">P{{i}}</option>}</select>
+<select [(ngModel)]="filter.agent"><option [ngValue]="undefined">İcraçı</option>@for(a of people;track a.id){<option [ngValue]="a.id">{{a.name}}</option>}</select>
+<input type="date" [(ngModel)]="filter.from">—<input type="date" [(ngModel)]="filter.to"><button (click)="reset()">Təmizlə</button></div>}
+@let list=rows;
+<div class="gridrow head"><span>Müraciət</span><span>Status</span><span>Prioritet</span><span>İcraçı</span><span>SLA müddəti</span></div>
+@for(r of list.slice(page*25,page*25+25);track r.id){
+<button class="gridrow item" (click)="open(r.id)">
+<div class="topic"><b>{{r.title}}</b><p>{{id(r.id)}} &nbsp;·&nbsp; {{r.branch}} &nbsp;·&nbsp; {{r.category}}</p></div>
+<span><em [class]="'s'+r.state">{{states[r.state]}}</em></span><b [class]="'pr pr'+r.priority"><span>▮▮▮</span>P{{r.priority}}</b>
+<div class="agent">@if(r.agent){<span class="avatar">{{initials(r.agent)}}</span>{{name(r.agent)}}}@else{<p>—</p>}</div>
+<span class="time" [class.late]="due(r)<now">@if(r.state<4){<ico name="Clock3"/>}{{left(r)}}</span></button>
+}@empty{<p class="p-10 text-center">Müraciət tapılmadı</p>}
+<footer class="row p-4">{{list.length}} müraciət<button class="outline ml-auto" [disabled]="!page" (click)="page=page-1">‹</button>{{page+1}}<button class="outline" [disabled]="(page+1)*25>=list.length" (click)="page=page+1">›</button></footer></section>
+}
+@if(view=='ticket'||view=='new'){
+<button class="mb-4" (click)="go(t?prev:'queue')"><ico name="ArrowLeft"/>Geri</button>
+@if(t){<div class="row wrap mb-3"><b>{{id(t.id)}}</b><em [class]="'s'+t.state">{{states[t.state]}}</em><b [class]="'pr'+t.priority">P{{t.priority}}</b></div><h1>{{t.title}}</h1>
+<p>{{name(t.author)}} · {{t.branch}} · {{t.category}} · {{date(t.created)}}</p>
+<div class="panel pad mt-5"><div class="body">{{t.body}}</div><hr>
+<div class="row wrap justify-between"><div><p>İcraçı · {{t.team}}</p>{{name(t.agent)}}</div><div><p>İlk cavab / Son vaxt</p>{{date(t.answer)}} / {{date(t.reactBy)}}</div><div><p>Həll / Son vaxt</p>{{date(t.solved)}} / {{date(t.solveBy)}}</div></div></div>
+<h2>Tarixçə</h2>
+@for(e of history;track e.id){<div class="panel pad mb-2" [class.note]="e.action=='note'"><b>{{name(e.actor)}}</b> · {{actions[e.action]}} · {{date(e.at)}}<p>{{e.change}}</p><div class="body">{{e.text}}</div>@for(file of e.files;track file.id){<button (click)="download(file)"><ico name="Paperclip"/>{{file.name}}</button>}</div>}
+}@else{<h1>Yeni müraciət</h1>}
+@if(!t||allowed.length){
+<div class="panel pad mt-5 form">
+@if(!t){<label>Mövzu<input [(ngModel)]="f.title" maxlength="150" placeholder="Problemi qısaca təsvir edin (5–150 simvol)"></label>
+<label>Kateqoriya<select [(ngModel)]="f.category"><option value="">Seçin</option>@for(c of opts('category');track c.id){<option>{{c.name}}</option>}</select></label>
+<label>İşə təsiri<select [(ngModel)]="f.priority">@for(c of ['Filialda satış dayanıb','Qrupun işinə mane olur','Bir əməkdaşın işinə mane olur','Məsləhət və ya kiçik çətinlik'];track c;let i=$index){<option [ngValue]="i+1">P{{i+1}} · {{c}}</option>}</select></label>
+}@else{<label>Əməliyyat<select [ngModel]="f.cmd" (ngModelChange)="command($event)">@for(k of allowed;track k){<option [value]="k">{{actions[k]}}</option>}</select></label>}
+@if(['assign','priority','transfer'].includes(f.cmd)){
+<select [(ngModel)]="f.target"><option value="">Seçin</option>@for(a of (f.cmd=='assign'?agents:f.cmd=='transfer'?opts('team'):opts('sla'));track a.id){<option [value]="f.cmd=='priority'?a.name.slice(1):a.id">{{a.name}}</option>}</select>}
+<label>{{!t?'Təsvir (ən azı 10 simvol)':f.cmd=='note'?'Daxili qeyd · yalnız qrup üçün':'Şərh'}}<textarea maxlength="5000" [(ngModel)]="f.text" rows="4"></textarea></label>
+@for(key of [epoch];track key){<input type="file" multiple accept=".jpeg,.jpg,.png,.pdf" (change)="files=$any($event.target).files">}
+<p>JPG, PNG, PDF · 5 fayla qədər · hər biri 10 MB</p>
+<button class="primary" [disabled]="busy" (click)="save()"><ico name="Send"/>{{actions[f.cmd]}}</button></div>}
+}
+@if(view=='report'){<h1>Hesabatlar</h1><div class="row wrap my-5"><select [(ngModel)]="filter.group"><option [ngValue]="undefined">Filiallar</option><option value="team">Qruplar</option></select><input type="date" [(ngModel)]="filter.from">—<input type="date" [(ngModel)]="filter.to"></div>
+<p>İlk üç göstərici cari vəziyyəti, qalanları seçilmiş dövrdə yaradılan müraciətləri göstərir.</p>
+@for(row of reports;track row[0]){<div class="panel pad mt-4"><b>{{row[0]}}</b><div class="row wrap justify-between mt-4">@for(n of ['Açıq','İcraçısız','Gecikmiş','Yaradılıb','Bağlanıb','Cavab SLA','Həll SLA'];track n;let i=$index){<div><p>{{n}}</p><strong class="text-xl">{{row[i+1]}}</strong></div>}</div></div>}}
+@if(view=='alerts'){<h1>Bildirişlər</h1><button class="my-4" (click)="post('read/0')">Hamısını oxunmuş et</button>
+@for(n of d.alerts;track n.id){<div class="panel pad row wrap mb-2"><b>{{n.title}}</b><button (click)="open(n.ticket)">{{id(n.ticket)}}</button>@if(!n.read){<button class="ml-auto" (click)="post('read/'+n.id)">Oxunmuş et</button>}</div>}@empty{<p>Bildiriş yoxdur</p>}}
+@if(view=='audit'){<h1>Audit jurnalı</h1>@for(n of d.logs;track $index){<div class="panel pad mt-2"><p>{{date(n.at)}} · {{name(n.actor)}} · {{id(n.ticket)}}</p>{{actions[n.action]}} {{n.change}}</div>}}
+@if(view=='admin'){
+<h1>İdarəetmə</h1><div class="row wrap my-5">@for(k of (me.role=='admin'?['people','category','team','branch','sla','mail']:['people','category']);track k){<button class="outline" [class.primary]="kind==k" (click)="kind=k;edit=null">{{kinds[k]}}</button>}</div>
+@if(kind=='mail'){<button class="primary" (click)="post('mail/0')">Test məktubu</button>@for(n of d.mail;track n.id){<div class="row panel pad mt-2 wrap">{{n.title}} · {{name(n.recipient)}} · {{n.status}} @if(n.status=='failed'){<button (click)="post('mail/'+n.id)">Təkrar</button>}</div>}}
+@else if(edit){<div class="panel pad form">
+<label>Ad<input [(ngModel)]="edit.name" [disabled]="edit.id&&(kind!='people'||me.role!='admin')"></label>
+@if(kind=='people'){<label>Rol<select [(ngModel)]="edit.role">@for(k of (me.role=='admin'?keys:['employee','agent']);track k){<option [value]="k">{{roles[k]}}</option>}</select></label>
+@for(k of ['team','branch'];track k){<label>{{kinds[k]}}<select [(ngModel)]="edit[k]" [disabled]="me.role!='admin'">@for(x of opts(k);track x.id){<option>{{x.name}}</option>}</select></label>}}
+@if(kind=='category'){<label>Qrup<select [(ngModel)]="edit.value" [disabled]="me.role!='admin'"><option value="">Ümumi növbə</option>@for(x of opts('team');track x.id){<option>{{x.name}}</option>}</select></label>}
+@if(kind=='sla'){<label>Cavab (dəqiqə)<input [(ngModel)]="edit.value"></label><label>Həll (dəqiqə)<input [(ngModel)]="edit.extra"></label>}@else if(me.role=='admin'||kind=='category'){<label><input type="checkbox" [(ngModel)]="edit.active"> Aktiv</label>}
+<div class="row"><button class="primary" (click)="post(kind=='people'?'people':'settings',edit)">Yadda saxla</button><button (click)="edit=null">Geri</button></div></div>}
+@else{
+@if(kind!='sla'&&(me.role=='admin'||kind=='category')){<button class="primary" (click)="change()">Əlavə et</button>}
+@for(x of records;track x.id){<div class="panel row wrap pad mt-2"><b>{{x.name}}</b>{{roles[x.role]||x.value}} {{x.extra}} {{x.team}} {{x.branch}} {{x.active?'':'· Deaktiv'}}<button class="ml-auto" [disabled]="kind=='people'&&x.id==user" (click)="change(x)">Dəyiş</button></div>}}
+}
+</article></main>}
