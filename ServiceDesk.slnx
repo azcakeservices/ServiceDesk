@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/Api/">
+    <Project Path="Api/ServiceDesk.csproj" />
+  </Folder>
+</Solution>
